@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Explorador de Datos</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/css/styles.css" />
+    <link rel="stylesheet" href="/static/css/search.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
+    />
+  </head>
+  <body>
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <img
+          src="/static/images/logo-acema.webp"
+          alt="Logo principal"
+          class="logo-main"
+        />
+      </div>
+      <h2 style="color: rgb(168, 168, 168)">Parque Solar la Iguana</h2>
+      <div class="header-right">
+        <img
+          cla
+          src="/static/images/logo-ventus.webp"
+          alt="Logo 2"
+          class="logo-small2"
+        />
+        <img
+          src="/static/images/logo-eco1.webp"
+          alt="Logo 1"
+          class="logo-small"
+        />
+      </div>
+    </div>
+
+    <form
+      method="post"
+      class="filters-form"
+      id="main-form"
+      onsubmit="return validateForm()"
+    >
+      <div class="filters">
+        <div class="filter-group">
+          <label>Desde</label>
+          <input
+            type="datetime-local"
+            name="fecha_inicio"
+            value="{{ fecha_inicio }}"
+            id="fecha_inicio"
+            lang="es-ES"
+            step="60"
+            placeholder="Seleccione fecha y hora de inicio (24h)"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Hasta</label>
+          <input
+            type="text"
+            name="fecha_fin"
+            value="{{ fecha_fin }}"
+            id="fecha_fin"
+            class="datepicker"
+            placeholder="Seleccione fecha y hora de fin (24h)"
+          />
+        </div>
+        <div class="filter-group">
+          <label>Periodicidad (minutos)</label>
+          <input
+            type="number"
+            name="granularidad"
+            min="1"
+            value="{{ granularidad_min }}"
+            id="granularidad"
+          />
+        </div>
+      </div>
+
+      <div class="button-group">
+        <button type="submit" class="submit-btn">🔍 Cargar Datos</button>
+        <button
+          type="button"
+          class="export-btn"
+          id="export-excel-btn"
+          {%
+          if
+          not
+          datos_por_tabla
+          %}disabled{%
+          endif
+          %}
+        >
+          📥 Exportar a Excel
+        </button>
+      </div>
+      <div id="export-status" class="export-status"></div>
+    </form>
+
+    <!-- Layout Principal -->
+    <div class="main-container">
+      <!-- Panel de Tablas -->
+      {% set alias_tablas = { 'ct': 'Controlador CT', 'emi': 'Emisor', 'inv1':
+      'Inversor 1', 'inv2': 'Inversor 2', 'inv3': 'Inversor 3', 'med':
+      'Medidor', 'ppc': 'PPC', 'rgs': 'Registro' } %}
+
+      <aside class="panel">
+        <div class="panel-header">
+          <h2>Equipos Disponibles</h2>
+          <div class="search-container">
+            <input
+              type="text"
+              id="table-search"
+              class="table-search"
+              placeholder="Buscar Equipos..."
+              autocomplete="off"
+            />
+            <span class="search-icon">🔍</span>
+          </div>
+        </div>
+
+        <div class="tables-count" id="tables-count">
+          {{ tablas|length }} equipos
+        </div>
+
+        <div class="tables-list" id="tables-list">
+          {% for t in tablas %}
+          <div class="table-item" data-table-name="{{ t }}">
+            <input
+              type="checkbox"
+              class="table-checkbox"
+              name="tablas"
+              value="{{ t }}"
+              id="tabla_{{ t }}"
+              {%
+              if
+              t
+              in
+              columnas_seleccionadas
+              %}checked{%
+              endif
+              %}
+            />
+            <label for="tabla_{{ t }}" class="table-card">
+              <span class="table-name"> {{ get_alias(t) }} </span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="no-results" id="no-results" style="display: none">
+          No se encontraron tablas
+        </div>
+      </aside>
+
+      <!-- Contenido Principal -->
+      <main class="columns-section">
+        {% if not columnas_seleccionadas %}
+        <div class="initial-state" id="initial-state">
+          <ul>
+            <li>
+              Haz clic en los checkbox del panel lateral para seleccionar los
+              equipos.
+            </li>
+            <li>
+              Luego aparecera el menu de con los datos disponibles para cada
+              equipo.
+            </li>
+            <li>
+             Selecciona cada columna de datos que deseas visualizar y presiona
+              "Aplicar".
+            </li>
+            <li>
+              Finalmente, presiona "Cargar Datos" para ver los resultados.
+          </ul>
+        </div>
+        {% endif %}
+
+        <!-- Tablas Seleccionadas - CARDS COMPACTAS -->
+        <div
+          class="columns-container"
+          id="selected-tables-container"
+          {%
+          if
+          not
+          columnas_seleccionadas
+          %}style="display:none"
+          {%
+          endif
+          %}
+        >
+          {% for tabla, cols in columnas_seleccionadas.items() %}
+          <div
+            class="selected-table-card"
+            data-table="{{ tabla }}"
+            id="table-card-{{ tabla }}"
+          >
+            <button
+              class="edit-columns-btn"
+              data-table="{{ tabla }}"
+              title="Editar columnas"
+            >
+              ⚙️
+            </button>
+            <h3>{{ tabla }}</h3>
+            <div
+              class="selected-columns-list"
+              id="selected_columns_{{ tabla }}"
+            >
+              {% for c in cols %}
+              <div class="selected-column-item" data-column="{{ c }}">
+                <div class="column-info">
+                  <div class="column-name">{{ c }}</div>
+                  <div class="column-type">
+                    {% if 'temp' in c.lower() or 'hume' in c.lower() or 'pres'
+                    in c.lower() %}number {% elif 'fecha' in c.lower() %}date {%
+                    elif 'hora' in c.lower() or 'timestamp' in c.lower()
+                    %}datetime {% elif 'id' in c.lower() %}integer {% else
+                    %}string{% endif %}
+                  </div>
+                </div>
+                <button
+                  class="remove-column-btn"
+                  data-table="{{ tabla }}"
+                  data-column="{{ c }}"
+                  title="Eliminar columna"
+                >
+                  ×
+                </button>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- RESULTADOS - TABLAS EXPANDIDAS CON DATOS -->
+        {% if datos_por_tabla %}
+        <div class="results-section" id="results-section">
+          {% for tabla, datos in datos_por_tabla.items() %}
+          <div class="table-card-result" id="results-card-{{ tabla }}">
+            <!-- Header con toggle -->
+            <div class="table-header" data-table="{{ tabla }}">
+              <h3>{{ get_alias(tabla) }}</h3>
+
+              <span class="row-count">📊 {{ datos|length }} registros</span>
+
+              <div class="table-header-info">
+                <p>Desplegar</p>
+                <span class="toggle-icon" id="toggle-icon-{{ tabla }}">▼</span>
+              </div>
+              <a
+                href="{{ url_for(
+                    'ver_tabla_completa',
+                    tabla=tabla,
+                    fecha_inicio=fecha_inicio,
+                    fecha_fin=fecha_fin,
+                    granularidad=granularidad_min,
+                    columnas=columnas_seleccionadas[tabla]
+                    ) }}"
+                target="_blank"
+                class="ver-completa-btn"
+              >
+                Ver completa
+              </a>
+            </div>
+
+            <!-- Panel de controles de paginación -->
+            <div
+              class="pagination-controls-panel"
+              id="pagination-panel-{{ tabla }}"
+              style="display: none"
+            >
+              <div class="table-stats">
+                Mostrando <span id="current-range-{{ tabla }}">1-0</span> de
+                <span id="total-rows-{{ tabla }}">{{ datos|length }}</span>
+                filas
+              </div>
+              <div class="table-pagination-controls">
+                <div class="table-rows-selector">
+                  <span>Filas:</span>
+                  <select
+                    id="rows-per-page-{{ tabla }}"
+                    onchange="changeRowsPerPage('{{ tabla }}')"
+                  >
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                    <option value="250" selected>250</option>
+                    <option value="500">500</option>
+                    <option value="1000">1000</option>
+                    <option value="0">Todas</option>
+                  </select>
+                </div>
+                <div
+                  class="table-pagination-buttons"
+                  id="pagination-buttons-{{ tabla }}"
+                >
+                  <button
+                    class="table-page-btn"
+                    onclick="changePage('{{ tabla }}', -1)"
+                    id="prev-btn-{{ tabla }}"
+                    disabled
+                  >
+                    ‹
+                  </button>
+                  <button
+                    class="table-page-btn active"
+                    onclick="changePage('{{ tabla }}', 1)"
+                  >
+                    1
+                  </button>
+                  <button
+                    class="table-page-btn"
+                    onclick="changePage('{{ tabla }}', 1)"
+                    id="next-btn-{{ tabla }}"
+                  >
+                    ›
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Contenido de la tabla -->
+            <div
+              class="table-content"
+              data-table="{{ tabla }}"
+              id="table-content-{{ tabla }}"
+              style="display: none"
+            >
+              <div
+                class="loading-indicator"
+                id="loading-{{ tabla }}"
+                style="display: none"
+              >
+                Cargando...
+              </div>
+              <div class="table-wrapper">
+                {% if datos %}
+                <table class="results-table" id="results-table-{{ tabla }}">
+                  <thead>
+                    <tr>
+                      <th onclick="sortTable('{{ tabla }}', 0)">Intervalo</th>
+                      {% for col in columnas_seleccionadas[tabla] %}
+                      <th onclick="sortTable('{{ tabla }}', {{ loop.index }})">
+                        {{ col }}
+                      </th>
+                      {% endfor %}
+                    </tr>
+                  </thead>
+                  <tbody id="table-body-{{ tabla }}">
+                    {% for row in datos %}
+                    <tr
+                      style="display: none"
+                      class="all-data-row"
+                      data-table="{{ tabla }}"
+                    >
+                      <td class="interval-cell datetime-cell">
+                        {{ row.get('intervalo', row.get('Intervalo', '')) }}
+                      </td>
+                      {% for col in columnas_seleccionadas[tabla] %}
+                      <td
+                        class="{% if 'temp' in col.lower() or 'hume' in col.lower() or 'pres' in col.lower() or 'valor' in col.lower() %} numeric-cell {% endif %}"
+                      >
+                        {{ row.get(col, '') }}
+                      </td>
+                      {% endfor %}
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+                {% else %}
+                <div class="no-data">
+                  No hay datos para el rango seleccionado
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div
+          class="results-section"
+          id="results-section"
+          style="display: none"
+        ></div>
+        {% endif %}
+      </main>
+    </div>
+
+    <!-- Sidebar de filtros -->
+    <div class="table-filters-sidebar" id="filters-sidebar">
+      <div class="filters-sidebar-header">
+        <h3 id="sidebar-table-name">Seleccionar Columnas</h3>
+        <button class="close-filters-btn" id="close-filters-btn">×</button>
+      </div>
+
+      <!-- Buscador de columnas -->
+      <div class="columns-search-container">
+        <div class="search-wrapper">
+          <input
+            type="text"
+            id="columns-search"
+            class="columns-search"
+            placeholder="Buscar columnas..."
+            autocomplete="off"
+          />
+          <span class="search-icon">🔍</span>
+          <button class="search-clear" type="button" title="Limpiar búsqueda">
+            ×
+          </button>
+        </div>
+        <div class="search-stats" id="columns-stats">
+          <span style="display: none" id="selected-count"></span> seleccionadas
+          <span id="apply-count"></span>
+        </div>
+      </div>
+
+      <!-- Opciones rápidas -->
+      <div class="quick-actions">
+        <button class="quick-action-btn" id="select-all-btn">
+          <span class="action-icon">✓</span> Seleccionar Todas
+        </button>
+        <button class="quick-action-btn" id="select-none-btn">
+          <span class="action-icon">✗</span> Deseleccionar Todas
+        </button>
+      </div>
+
+      <!-- Lista de columnas -->
+      <div class="table-columns-list" id="sidebar-columns-list">
+        <div
+          class="loading-columns"
+          style="text-align: center; padding: 40px; color: var(--gray-600)"
+        >
+          Cargando columnas...
+        </div>
+      </div>
+
+      <!-- Mensaje sin resultados -->
+      <div class="no-columns-found" id="no-columns-found" style="display: none">
+        <div class="empty-state">
+          <span class="empty-icon">🔍</span>
+          <p>No se encontraron columnas</p>
+          <small>Intenta con otros términos de búsqueda</small>
+        </div>
+      </div>
+
+      <!-- Contador y acciones -->
+      <div class="columns-footer">
+        <div style="display: none" class="selection-summary">
+          <span id="total-columns">0</span> columnas •
+          <span id="visible-columns">0</span> visibles •
+          <span id="filtered-selected">0</span> seleccionadas
+        </div>
+        <button class="apply-filters-btn" id="apply-filters-btn">
+          Aplicar
+        </button>
+      </div>
+    </div>
+
+    <!-- Overlay -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/inputaDate.js"></script>
+    <script>
+      function configurarFormato24h() {
+        const inputs = ["fecha_inicio", "fecha_fin"];
+
+        inputs.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            // 1. Forzar idioma español para el estándar 24h
+            el.setAttribute("lang", "es-ES");
+
+            // 2. Establecer step a 60 para evitar segundos pero forzar el picker de 24h
+            el.step = 60;
+
+            // 3. Limpiar valores inválidos (espacios de la DB por la letra T)
+            if (el.value && el.value.includes(" ")) {
+              el.value = el.value.replace(" ", "T");
+            }
+          }
+        });
+      }
+
+      // Ejecutar al cargar y cada vez que el DOM cambie
+      document.addEventListener("DOMContentLoaded", configurarFormato24h);
+    </script>
+    <script>
+      function validateForm() {
+        const inputInicio = document.getElementById("fecha_inicio");
+        const inputFin = document.getElementById("fecha_fin");
+
+        // Verificamos que los elementos existan en el DOM
+        if (!inputInicio || !inputFin) {
+          console.warn("Los campos de fecha no están presentes en el DOM.");
+          return true; // Permitimos el envío si no existen (evita bloqueo total)
+        }
+
+        // Validamos que tengan valor
+        if (!inputInicio.value || !inputFin.value) {
+          Swal.fire({
+            icon: "warning",
+            title: "Atención",
+            text: "Por favor, selecciona tanto la fecha de inicio como la de fin.",
+          });
+          return false;
+        }
+
+        return true;
+      }
+
+      // Script para asegurar formato 24h y compatibilidad
+      document.addEventListener("DOMContentLoaded", function () {
+        const ids = ["fecha_inicio", "fecha_fin"];
+        ids.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.setAttribute("lang", "es-ES"); // Fuerza visualmente 24h
+
+            // Si el valor viene con espacio desde el servidor, corregirlo a 'T'
+            if (el.value.includes(" ")) {
+              el.value = el.value.replace(" ", "T");
+            }
+          }
+        });
+      });
+    </script>
+    <script>
+      // ============ PAGINACIÓN ============
+      const tableStates = {};
+
+      document.addEventListener('DOMContentLoaded', function() {
+        // Inicializar estado de cada tabla
+        {% for tabla, datos in datos_por_tabla.items() %}
+        initTableState('{{ tabla }}', {{ columnas_seleccionadas[tabla]|tojson|safe }});
+        {% endfor %}
+
+        // Agregar controles globales si hay múltiples tablas
+        {% if datos_por_tabla and datos_por_tabla|length > 1 %}
+        addGlobalControls();
+        {% endif %}
+
+        // Configurar eventos de toggle para tablas de resultados
+        document.querySelectorAll('.table-header').forEach(header => {
+          const tableName = header.dataset.table;
+          header.addEventListener('click', () => toggleTable(tableName));
+        });
+      });
+
+      function initTableState(tableName, columns) {
+        const allRows = [];
+        const rowElements = document.querySelectorAll(`[data-table="${tableName}"].all-data-row`);
+
+        rowElements.forEach(row => {
+          const cells = row.querySelectorAll('td');
+          const rowData = {};
+          rowData.intervalo = cells[0].textContent || '';
+          columns.forEach((col, colIndex) => {
+            if (cells[colIndex + 1]) {
+              rowData[col] = cells[colIndex + 1].textContent || '';
+            }
+          });
+          allRows.push(rowData);
+        });
+
+        tableStates[tableName] = {
+          allRows: allRows,
+          currentPage: 1,
+          rowsPerPage: 250,
+          totalRows: allRows.length,
+          totalPages: Math.ceil(allRows.length / 250),
+          sortColumn: null,
+          sortDirection: 'asc',
+          isSorted: false,
+          columns: columns,
+          isExpanded: false
+        };
+
+        updateTableStats(tableName);
+        updateTablePaginationButtons(tableName);
+      }
+
+      function toggleTable(tableName) {
+        const state = tableStates[tableName];
+        const contentDiv = document.getElementById(`table-content-${tableName}`);
+        const panelDiv = document.getElementById(`pagination-panel-${tableName}`);
+        const toggleIcon = document.getElementById(`toggle-icon-${tableName}`);
+        const tbody = document.getElementById(`table-body-${tableName}`);
+
+        state.isExpanded = !state.isExpanded;
+
+        if (state.isExpanded) {
+          contentDiv.style.display = 'block';
+          panelDiv.style.display = 'flex';
+          toggleIcon.textContent = '▲';
+          if (!tbody.querySelector('tr:not(.all-data-row)')) {
+            loadTablePage(tableName, state.currentPage);
+          }
+        } else {
+          contentDiv.style.display = 'none';
+          panelDiv.style.display = 'none';
+          toggleIcon.textContent = '▼';
+        }
+      }
+
+      function changeRowsPerPage(tableName) {
+        const state = tableStates[tableName];
+        const select = document.getElementById(`rows-per-page-${tableName}`);
+        state.rowsPerPage = parseInt(select.value) || state.totalRows;
+        state.currentPage = 1;
+        state.totalPages = state.rowsPerPage === 0 ? 1 : Math.ceil(state.totalRows / state.rowsPerPage);
+        updateTableStats(tableName);
+        updateTablePaginationButtons(tableName);
+        loadTablePage(tableName, 1);
+      }
+
+      function changePage(tableName, pageDelta) {
+        const state = tableStates[tableName];
+        let newPage = typeof pageDelta === 'number' ?
+                     (pageDelta === -1 ? state.currentPage - 1 :
+                      pageDelta === 1 ? state.currentPage + 1 : pageDelta) :
+                     parseInt(pageDelta);
+
+        if (newPage < 1 || newPage > state.totalPages) return;
+
+        state.currentPage = newPage;
+        updateTableStats(tableName);
+        updateTablePaginationButtons(tableName);
+        loadTablePage(tableName, newPage);
+      }
+
+      function loadTablePage(tableName, page) {
+        const state = tableStates[tableName];
+        const loading = document.getElementById(`loading-${tableName}`);
+        const tbody = document.getElementById(`table-body-${tableName}`);
+
+        if (!tbody || !state.allRows.length) return;
+
+        loading.style.display = 'block';
+
+        setTimeout(() => {
+          const startIndex = (page - 1) * state.rowsPerPage;
+          const endIndex = state.rowsPerPage === 0 ? state.totalRows : Math.min(startIndex + state.rowsPerPage, state.totalRows);
+          let rowsToShow = state.allRows;
+
+          if (state.isSorted && state.sortColumn !== null) {
+            rowsToShow = [...state.allRows].sort((a, b) => {
+              let aVal = getCellValue(a, state.sortColumn, state.columns);
+              let bVal = getCellValue(b, state.sortColumn, state.columns);
+              const aNum = parseFloat(aVal.toString().replace(/[^\d.-]/g, ''));
+              const bNum = parseFloat(bVal.toString().replace(/[^\d.-]/g, ''));
+
+              if (!isNaN(aNum) && !isNaN(bNum)) {
+                return state.sortDirection === 'asc' ? aNum - bNum : bNum - aNum;
+              }
+              return state.sortDirection === 'asc' ? aVal.toString().localeCompare(bVal.toString()) : bVal.toString().localeCompare(aVal.toString());
+            });
+          }
+
+          tbody.querySelectorAll('tr:not(.all-data-row)').forEach(row => row.remove());
+          tbody.querySelectorAll('.all-data-row').forEach(row => row.style.display = 'none');
+
+          for (let i = startIndex; i < endIndex && i < rowsToShow.length; i++) {
+            const rowData = rowsToShow[i];
+            const tr = document.createElement('tr');
+
+            const tdIntervalo = document.createElement('td');
+            tdIntervalo.className = 'interval-cell datetime-cell';
+            tdIntervalo.textContent = rowData.intervalo || '';
+            tr.appendChild(tdIntervalo);
+
+            state.columns.forEach(col => {
+              const td = document.createElement('td');
+              td.textContent = rowData[col] || '';
+              if (col.toLowerCase().includes('temp') || col.toLowerCase().includes('hume') ||
+                  col.toLowerCase().includes('pres') || col.toLowerCase().includes('valor')) {
+                td.className = 'numeric-cell';
+              }
+              tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+          }
+
+          loading.style.display = 'none';
+        }, 50);
+      }
+
+      function getCellValue(row, columnIndex, columns) {
+        if (columnIndex === 0) return row.intervalo || '';
+        const columnName = columns[columnIndex - 1];
+        return row[columnName] || '';
+      }
+
+      function sortTable(tableName, columnIndex) {
+        const state = tableStates[tableName];
+        const ths = document.querySelectorAll(`#results-table-${tableName} th`);
+
+        ths.forEach(th => th.classList.remove('sorted-asc', 'sorted-desc'));
+
+        if (state.sortColumn === columnIndex) {
+          state.sortDirection = state.sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortColumn = columnIndex;
+          state.sortDirection = 'asc';
+        }
+
+        ths[columnIndex].classList.add(`sorted-${state.sortDirection}`);
+        state.isSorted = true;
+        state.currentPage = 1;
+
+        updateTableStats(tableName);
+        updateTablePaginationButtons(tableName);
+        loadTablePage(tableName, 1);
+      }
+
+      function updateTableStats(tableName) {
+        const state = tableStates[tableName];
+        const startIndex = (state.currentPage - 1) * state.rowsPerPage + 1;
+        const endIndex = state.rowsPerPage === 0 ? state.totalRows : Math.min(state.currentPage * state.rowsPerPage, state.totalRows);
+
+        const currentRange = document.getElementById(`current-range-${tableName}`);
+        const totalRows = document.getElementById(`total-rows-${tableName}`);
+
+        if (currentRange) {
+          currentRange.textContent = state.rowsPerPage === 0 ? `1-${state.totalRows}` : `${startIndex}-${endIndex}`;
+        }
+        if (totalRows) {
+          totalRows.textContent = state.totalRows;
+        }
+      }
+
+      function updateTablePaginationButtons(tableName) {
+        const state = tableStates[tableName];
+        const container = document.getElementById(`pagination-buttons-${tableName}`);
+        if (!container) return;
+
+        let startPage = Math.max(1, state.currentPage - 2);
+        let endPage = Math.min(state.totalPages, startPage + 4);
+        if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+        const pageButtons = [];
+        if (startPage > 1) {
+          pageButtons.push(`<button class="table-page-btn" onclick="changePage('${tableName}', 1)">1</button>`);
+          if (startPage > 2) pageButtons.push(`<button class="table-page-btn" disabled>...</button>`);
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+          const activeClass = i === state.currentPage ? 'active' : '';
+          pageButtons.push(`<button class="table-page-btn ${activeClass}" onclick="changePage('${tableName}', ${i})">${i}</button>`);
+        }
+
+        if (endPage < state.totalPages) {
+          if (endPage < state.totalPages - 1) pageButtons.push(`<button class="table-page-btn" disabled>...</button>`);
+          pageButtons.push(`<button class="table-page-btn" onclick="changePage('${tableName}', ${state.totalPages})">${state.totalPages}</button>`);
+        }
+
+        container.innerHTML = `
+          <button class="table-page-btn" onclick="changePage('${tableName}', -1)" id="prev-btn-${tableName}" ${state.currentPage === 1 ? 'disabled' : ''}>‹</button>
+          ${pageButtons.join('')}
+          <button class="table-page-btn" onclick="changePage('${tableName}', 1)" id="next-btn-${tableName}" ${state.currentPage === state.totalPages ? 'disabled' : ''}>›</button>
+        `;
+      }
+
+      function addGlobalControls() {
+        const resultsSection = document.getElementById('results-section');
+        if (resultsSection && Object.keys(tableStates).length > 1) {
+          const globalControls = document.createElement('div');
+          globalControls.className = 'global-controls';
+          globalControls.style.cssText = 'margin-bottom: 16px; display: flex; gap: 8px;';
+          globalControls.innerHTML = `
+
+          `;
+          resultsSection.insertBefore(globalControls, resultsSection.firstChild);
+        }
+      }
+
+      function toggleAllTables(expand) {
+        Object.keys(tableStates).forEach(tableName => {
+          const state = tableStates[tableName];
+          if (state) {
+            state.isExpanded = expand;
+            const contentDiv = document.getElementById(`table-content-${tableName}`);
+            const panelDiv = document.getElementById(`pagination-panel-${tableName}`);
+            const toggleIcon = document.getElementById(`toggle-icon-${tableName}`);
+
+            if (expand) {
+              contentDiv.style.display = 'block';
+              panelDiv.style.display = 'flex';
+              toggleIcon.textContent = '▲';
+              if (!document.getElementById(`table-body-${tableName}`).querySelector('tr:not(.all-data-row)')) {
+                loadTablePage(tableName, 1);
+              }
+            } else {
+              contentDiv.style.display = 'none';
+              panelDiv.style.display = 'none';
+              toggleIcon.textContent = '▼';
+            }
+          }
+        });
+      }
+
+      // ============ GESTIÓN DE TABLAS Y COLUMNAS ============
+      const selectedTablesContainer = document.getElementById("selected-tables-container");
+      const resultsSection = document.getElementById("results-section");
+      const initialState = document.getElementById("initial-state");
+      const filtersSidebar = document.getElementById("filters-sidebar");
+      const sidebarColumnsList = document.getElementById("sidebar-columns-list");
+      const sidebarTableName = document.getElementById("sidebar-table-name");
+      const closeFiltersBtn = document.getElementById("close-filters-btn");
+      const applyFiltersBtn = document.getElementById("apply-filters-btn");
+      const overlay = document.getElementById("overlay");
+      const mainForm = document.getElementById("main-form");
+      const exportExcelBtn = document.getElementById("export-excel-btn");
+      const exportStatus = document.getElementById("export-status");
+
+      let selectedTables = new Map();
+      let currentTableEditing = null;
+
+      // Inicializar con las tablas ya seleccionadas desde el servidor
+      {% for tabla, cols in columnas_seleccionadas.items() %}
+      selectedTables.set("{{ tabla }}", {
+          element: document.querySelector('[data-table="{{ tabla }}"]'),
+          columns: new Set([{% for c in cols %}"{{ c }}",{% endfor %}])
+      });
+      {% endfor %}
+
+      const columnTypes = {
+          'temperatura': 'number', 'humedad': 'number', 'presion': 'number', 'fecha': 'date',
+          'hora': 'time', 'estado': 'string', 'valor': 'number', 'unidad': 'string',
+          'timestamp': 'datetime', 'id': 'integer', 'nombre': 'string', 'codigo': 'string',
+          'medida': 'number', 'min': 'number', 'max': 'number', 'promedio': 'number'
+      };
+
+      function getColumnType(columnName) {
+          const lowerName = columnName.toLowerCase();
+          for (const [key, type] of Object.entries(columnTypes)) {
+              if (lowerName.includes(key)) return type;
+          }
+          return 'string';
+      }
+
+      function updateUI() {
+          if (selectedTables.size > 0) {
+              selectedTablesContainer.style.display = 'grid';
+              resultsSection.style.display = 'block';
+              if (initialState) initialState.style.display = 'none';
+          } else {
+              selectedTablesContainer.style.display = 'none';
+              resultsSection.style.display = 'none';
+              if (initialState) initialState.style.display = 'flex';
+          }
+          updateExportButton();
+      }
+
+      // CORRECCIÓN 1: Función para abrir sidebar de filtros
+      function openFiltersSidebar(tableName) {
+          currentTableEditing = tableName;
+          sidebarTableName.textContent = `Datos del Equipo: ${tableName}`;
+          filtersSidebar.classList.add('active');
+          overlay.classList.add('active');
+          loadTableColumns(tableName);
+      }
+
+      function closeFiltersSidebar() {
+          filtersSidebar.classList.remove('active');
+          overlay.classList.remove('active');
+          currentTableEditing = null;
+      }
+
+      async function loadTableColumns(tableName) {
+          try {
+              const res = await fetch(`/columnas/${tableName}`);
+              const columns = await res.json();
+
+              let html = `
+              <div class="select-all-columns">
+                  <input type="checkbox" id="select_all_${tableName}" class="select-all-checkbox">
+                  <label for="select_all_${tableName}">Seleccionar todas</label>
+              </div>`;
+
+              const tableData = selectedTables.get(tableName);
+              const selectedColumns = tableData ? tableData.columns : new Set();
+              const allSelected = columns.length > 0 && columns.every(col => selectedColumns.has(col));
+
+              columns.forEach(column => {
+                  const columnId = `col_${tableName}_${column}`;
+                  const columnType = getColumnType(column);
+                  const isChecked = selectedColumns.has(column);
+
+                  html += `
+                  <div class="column-filter-item">
+                      <input type="checkbox" id="${columnId}" data-table="${tableName}" data-column="${column}"
+                             class="column-checkbox" ${isChecked ? 'checked' : ''}>
+                      <label for="${columnId}">
+                          ${column}
+                          <span class="column-type-badge">${columnType}</span>
+                      </label>
+                  </div>`;
+              });
+
+              sidebarColumnsList.innerHTML = html;
+
+              const selectAllCheckbox = document.getElementById(`select_all_${tableName}`);
+              if (selectAllCheckbox) {
+                  selectAllCheckbox.checked = allSelected;
+                  selectAllCheckbox.addEventListener('change', function() {
+                      const isChecked = this.checked;
+                      sidebarColumnsList.querySelectorAll(`.column-checkbox[data-table="${tableName}"]`).forEach(checkbox => {
+                          checkbox.checked = isChecked;
+                          const item = checkbox.closest('.column-filter-item');
+                          item.style.backgroundColor = isChecked ? 'var(--primary-soft)' : '';
+                      });
+                  });
+              }
+
+              sidebarColumnsList.querySelectorAll('.column-checkbox').forEach(checkbox => {
+                  checkbox.addEventListener('change', function() {
+                      const allCheckboxes = sidebarColumnsList.querySelectorAll(`.column-checkbox[data-table="${tableName}"]`);
+                      const allChecked = Array.from(allCheckboxes).every(cb => cb.checked);
+                      const noneChecked = Array.from(allCheckboxes).every(cb => !cb.checked);
+
+                      if (selectAllCheckbox) {
+                          if (allChecked) {
+                              selectAllCheckbox.checked = true;
+                              selectAllCheckbox.indeterminate = false;
+                          } else if (noneChecked) {
+                              selectAllCheckbox.checked = false;
+                              selectAllCheckbox.indeterminate = false;
+                          } else {
+                              selectAllCheckbox.checked = false;
+                              selectAllCheckbox.indeterminate = true;
+                          }
+                      }
+
+                      const item = this.closest('.column-filter-item');
+                      item.style.backgroundColor = this.checked ? 'var(--primary-soft)' : '';
+                  });
+              });
+
+          } catch (error) {
+              sidebarColumnsList.innerHTML = `<div style="color: var(--text-muted); padding: 40px; text-align: center;">Error al cargar columnas</div>`;
+          }
+      }
+
+      function updateSelectedTableCard(tableName) {
+          const tableData = selectedTables.get(tableName);
+          if (!tableData) return;
+
+          if (!tableData.element) {
+              const card = document.createElement('div');
+              card.className = 'selected-table-card';
+              card.dataset.table = tableName;
+              card.id = `table-card-${tableName}`;
+              card.innerHTML = `
+                  <button class="edit-columns-btn" data-table="${tableName}" title="Editar columnas">⚙️</button>
+                  <h3>${tableName}</h3>
+                  <div class="selected-columns-list" id="selected_columns_${tableName}"></div>
+              `;
+              // CORRECCIÓN 2: Event listener para el botón de editar
+              card.querySelector('.edit-columns-btn').addEventListener('click', function(e) {
+                  e.stopPropagation();
+                  openFiltersSidebar(tableName);
+              });
+              tableData.element = card;
+              selectedTablesContainer.appendChild(card);
+          }
+
+          const columnsList = document.getElementById(`selected_columns_${tableName}`);
+          if (columnsList) {
+              columnsList.innerHTML = '';
+              if (tableData.columns.size === 0) {
+                  const div = document.createElement('div');
+                  div.style.cssText = "color: var(--text-muted); padding: 10px; text-align: center; font-size: 0.8rem;";
+                  div.textContent = "Sin columnas seleccionadas";
+                  columnsList.appendChild(div);
+              } else {
+                  // Mostrar solo las primeras 5 columnas para mantener compacto
+                  const columnsArray = Array.from(tableData.columns);
+                  const displayColumns = columnsArray.slice(0, 5);
+                  const hasMore = columnsArray.length > 5;
+
+                  displayColumns.forEach(column => {
+                      const div = document.createElement('div');
+                      div.className = 'selected-column-item';
+                      div.dataset.column = column;
+                      div.innerHTML = `
+                          <div class="column-info">
+                              <div class="column-name">${column}</div>
+                              <div class="column-type">${getColumnType(column)}</div>
+                          </div>
+                          <button class="remove-column-btn" data-table="${tableName}" data-column="${column}" title="Eliminar columna">×</button>
+                      `;
+                      // CORRECCIÓN 3: Event listener para el botón de eliminar
+                      div.querySelector('.remove-column-btn').addEventListener('click', function(e) {
+                          e.stopPropagation();
+                          removeSingleColumn(tableName, column);
+                      });
+                      columnsList.appendChild(div);
+                  });
+
+                  if (hasMore) {
+                      const moreDiv = document.createElement('div');
+                      moreDiv.style.cssText = "color: var(--gray-600); padding: 6px 8px; font-size: 0.75rem; text-align: center; font-style: italic;";
+                      moreDiv.textContent = `... y ${columnsArray.length - 5} columnas más`;
+                      columnsList.appendChild(moreDiv);
+                  }
+              }
+          }
+      }
+
+      // CORRECCIÓN 4: Función para eliminar una columna
+      function removeSingleColumn(tableName, columnName) {
+          const tableData = selectedTables.get(tableName);
+          if (!tableData) return;
+
+          tableData.columns.delete(columnName);
+
+          if (currentTableEditing === tableName) {
+              const checkbox = document.querySelector(`.column-checkbox[data-table="${tableName}"][data-column="${columnName}"]`);
+              if (checkbox) checkbox.checked = false;
+          }
+
+          if (tableData.columns.size === 0) {
+              removeTable(tableName);
+          } else {
+              updateSelectedTableCard(tableName);
+          }
+
+          updateUI();
+      }
+
+      function applySelectedFilters() {
+          if (!currentTableEditing) return;
+          const tableName = currentTableEditing;
+          const checkboxes = document.querySelectorAll(`.column-checkbox[data-table="${tableName}"]`);
+          const tableData = selectedTables.get(tableName);
+
+          if (!tableData) return;
+          tableData.columns.clear();
+
+          checkboxes.forEach(checkbox => {
+              if (checkbox.checked) {
+                  tableData.columns.add(checkbox.dataset.column);
+              }
+          });
+
+          updateSelectedTableCard(tableName);
+          closeFiltersSidebar();
+          updateUI();
+      }
+
+      function removeTable(tableName) {
+          const tableData = selectedTables.get(tableName);
+          if (tableData && tableData.element) {
+              tableData.element.remove();
+          }
+
+          const tableCheckbox = document.getElementById(`tabla_${tableName}`);
+          if (tableCheckbox) tableCheckbox.checked = false;
+
+          selectedTables.delete(tableName);
+          updateUI();
+      }
+
+      // CORRECCIÓN 5: Configurar eventos para los botones existentes al cargar la página
+      function setupExistingButtons() {
+          // Botones de editar existentes
+          document.querySelectorAll('.edit-columns-btn').forEach(btn => {
+              btn.addEventListener('click', function(e) {
+                  e.stopPropagation();
+                  const tableName = this.dataset.table;
+                  openFiltersSidebar(tableName);
+              });
+          });
+
+          // Botones de eliminar existentes
+          document.querySelectorAll('.remove-column-btn').forEach(btn => {
+              btn.addEventListener('click', function(e) {
+                  e.stopPropagation();
+                  const tableName = this.dataset.table;
+                  const columnName = this.dataset.column;
+                  removeSingleColumn(tableName, columnName);
+              });
+          });
+      }
+
+      // Event listeners para checkboxes de tablas
+      document.querySelectorAll(".table-checkbox").forEach(checkbox => {
+          checkbox.addEventListener("change", function() {
+              const tableName = this.value;
+              if (this.checked) {
+                  if (!selectedTables.has(tableName)) {
+                      selectedTables.set(tableName, { element: null, columns: new Set() });
+                  }
+                  updateSelectedTableCard(tableName);
+                  openFiltersSidebar(tableName);
+              } else {
+                  removeTable(tableName);
+              }
+              updateUI();
+          });
+      });
+
+      closeFiltersBtn.addEventListener('click', closeFiltersSidebar);
+      overlay.addEventListener('click', closeFiltersSidebar);
+      applyFiltersBtn.addEventListener('click', applySelectedFilters);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFiltersSidebar(); });
+
+      // Configurar botones existentes al cargar la página
+      document.addEventListener('DOMContentLoaded', setupExistingButtons);
+
+      // ============ EXPORTACIÓN ============
+      function updateExportButton() {
+          const hasData = {% if datos_por_tabla %}true{% else %}false{% endif %};
+          exportExcelBtn.disabled = !hasData;
+          exportExcelBtn.style.opacity = hasData ? "1" : "0.6";
+          exportExcelBtn.style.cursor = hasData ? "pointer" : "not-allowed";
+      }
+
+      async function exportToExcel() {
+          try {
+              exportStatus.textContent = "Preparando archivo Excel...";
+              exportStatus.style.display = "block";
+              exportExcelBtn.disabled = true;
+              exportExcelBtn.innerHTML = "⏳ Procesando...";
+
+              const formData = new FormData(mainForm);
+              formData.append('exportar_excel', '1');
+
+              Array.from(selectedTables.keys()).forEach(tableName => {
+                  formData.append('tablas', tableName);
+                  const tableData = selectedTables.get(tableName);
+                  Array.from(tableData.columns).forEach(columnName => {
+                      formData.append(`columnas_${tableName}`, columnName);
+                  });
+              });
+
+              const response = await fetch(window.location.pathname, {
+                  method: 'POST',
+                  body: formData
+              });
+
+              if (!response.ok) throw new Error('Error en la respuesta del servidor');
+
+              const blob = await response.blob();
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              const now = new Date();
+              const dateStr = now.toISOString().slice(0, 19).replace(/[:]/g, '-');
+              a.download = `datos_exportados_${dateStr}.xlsx`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              window.URL.revokeObjectURL(url);
+
+              exportStatus.textContent = "✅ Archivo exportado exitosamente";
+              exportStatus.style.backgroundColor = "#d1fae5";
+              exportStatus.style.color = "#065f46";
+
+              setTimeout(() => {
+                  exportStatus.style.display = "none";
+                  exportExcelBtn.disabled = false;
+                  exportExcelBtn.innerHTML = "📥 Exportar a Excel";
+              }, 3000);
+
+          } catch (error) {
+              exportStatus.textContent = "❌ Error al exportar: " + error.message;
+              exportStatus.style.backgroundColor = "#fee2e2";
+              exportStatus.style.color = "#991b1b";
+              exportExcelBtn.disabled = false;
+              exportExcelBtn.innerHTML = "📥 Exportar a Excel";
+
+              setTimeout(() => exportStatus.style.display = "none", 5000);
+
+              Swal.fire({
+                  icon: 'error',
+                  title: 'Error al exportar',
+                  text: 'No se pudo generar el archivo Excel. Por favor, intenta nuevamente.',
+                  confirmButtonColor: '#215ba0',
+                  confirmButtonText: 'Entendido'
+              });
+          }
+      }
+
+      exportExcelBtn.addEventListener('click', exportToExcel);
+
+      // ============ VALIDACIÓN Y ENVÍO DEL FORMULARIO ============
+      function validateForm() {
+          const fechaInicio = document.getElementById('fecha_inicio').value;
+          const fechaFin = document.getElementById('fecha_fin').value;
+
+          if (!fechaInicio || !fechaFin) {
+              Swal.fire({
+                  icon: 'warning',
+                  title: 'Fechas requeridas',
+                  text: 'Por favor, selecciona ambas fechas (Desde y Hasta)',
+                  confirmButtonColor: '#215ba0',
+                  confirmButtonText: 'Entendido'
+              });
+              return false;
+          }
+
+          const inicio = new Date(fechaInicio);
+          const fin = new Date(fechaFin);
+          if (inicio >= fin) {
+              Swal.fire({
+                  icon: 'error',
+                  title: 'Error en las fechas',
+                  text: 'La fecha y hora "Desde" debe ser menor a la fecha y hora "Hasta"',
+                  confirmButtonColor: '#215ba0',
+                  confirmButtonText: 'Corregir'
+              });
+              return false;
+          }
+
+          if (selectedTables.size === 0) {
+              Swal.fire({
+                  icon: 'warning',
+                  title: 'Tablas requeridas',
+                  text: 'Por favor, selecciona al menos una tabla',
+                  confirmButtonColor: '#215ba0',
+                  confirmButtonText: 'Entendido'
+              });
+              return false;
+          }
+
+          for (const [tableName, tableData] of selectedTables) {
+              if (tableData.columns.size === 0) {
+                  Swal.fire({
+                      icon: 'warning',
+                      title: 'Columnas requeridas',
+                      html: `La tabla <strong>${tableName}</strong> no tiene columnas seleccionadas`,
+                      confirmButtonColor: '#215ba0',
+                      confirmButtonText: 'Corregir'
+                  });
+                  return false;
+              }
+          }
+
+          return true;
+      }
+
+      function prepareFormForSubmit(e) {
+          e.preventDefault();
+          if (!validateForm()) return false;
+
+          document.querySelectorAll('input[type="hidden"]').forEach(input => {
+              if (input.name === 'tablas' || input.name.startsWith('columnas_')) input.remove();
+          });
+
+          Array.from(selectedTables.keys()).forEach(tableName => {
+              const tableData = selectedTables.get(tableName);
+              const tableInput = document.createElement('input');
+              tableInput.type = 'hidden';
+              tableInput.name = 'tablas';
+              tableInput.value = tableName;
+              mainForm.appendChild(tableInput);
+
+              Array.from(tableData.columns).forEach(columnName => {
+                  const columnInput = document.createElement('input');
+                  columnInput.type = 'hidden';
+                  columnInput.name = `columnas_${tableName}`;
+                  columnInput.value = columnName;
+                  mainForm.appendChild(columnInput);
+              });
+          });
+
+          Swal.fire({
+              title: 'Cargando datos...',
+              text: 'Por favor espera mientras se procesa tu solicitud',
+              allowOutsideClick: false,
+              showConfirmButton: false,
+              willOpen: () => Swal.showLoading()
+          });
+
+          setTimeout(() => mainForm.submit(), 500);
+          return true;
+      }
+
+      mainForm.addEventListener('submit', prepareFormForSubmit);
+
+      // Inicializar UI
+      updateUI();
+      updateExportButton();
+    </script>
+    <script>
+      window.APP_DATA = {
+        datosPorTabla: {{ datos_por_tabla | tojson | safe }},
+        columnasSeleccionadas: {{ columnas_seleccionadas | tojson | safe }},
+        hasData: {{ 'true' if datos_por_tabla else 'false' }}
+      };
+    </script>
+
+    <script src="/static/js/search.js"></script>
+  </body>
+</html>

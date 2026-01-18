@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tabla completa - {{ tabla }}</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary: #215ba0;
+        --primary-light: #4895ef;
+        --primary-soft: rgba(67, 97, 238, 0.08);
+        --dark: #212529;
+        --light: #f8f9fa;
+        --gray-100: #f8f9fa;
+        --gray-200: #e9ecef;
+        --gray-300: #dee2e6;
+        --gray-400: #ced4da;
+        --gray-500: #adb5bd;
+        --gray-600: #6c757d;
+        --gray-700: #495057;
+        --gray-800: #343a40;
+        --border-light: rgba(0, 0, 0, 0.1);
+        --text-primary: #212529;
+        --text-secondary: #6c757d;
+        --text-light: #adb5bd;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+        --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Roboto", sans-serif;
+        font-style: normal;
+        background: #f5f7fa;
+        color: var(--text-primary);
+        line-height: 1.5;
+        min-height: 100vh;
+      }
+
+      /* HEADER */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px;
+        background-color: white;
+        border-radius: 12px;
+        margin-bottom: 24px;
+        border-bottom: 2px solid #215ba0;
+      }
+
+      /* IZQUIERDA */
+      .header-left {
+        display: flex;
+        align-items: center;
+      }
+
+      .logo-main {
+        height: 78px;
+        width: auto;
+      }
+
+      /* CENTRO */
+      .header-center {
+        flex: 1;
+        text-align: center;
+      }
+
+      .header-center h1 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0;
+      }
+
+      .header-center span {
+        color: #215ba0;
+      }
+
+      /* DERECHA */
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .logo-small {
+        height: 48px;
+        width: auto;
+        opacity: 0.9;
+        transition: transform 0.2s ease, opacity 0.2s ease;
+      }
+
+      .logo-small2 {
+        margin-top: 20px;
+        height: 18px;
+        width: auto;
+        opacity: 0.9;
+        transition: transform 0.2s ease, opacity 0.2s ease;
+      }
+
+      .logo-small:hover {
+        transform: scale(1.1);
+        opacity: 1;
+      }
+
+      /* INFO CARD */
+      .info-card {
+        background: white;
+        padding: 16px 24px;
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 20px;
+        border-left: 4px solid var(--primary);
+      }
+
+      .info-card p {
+        color: var(--gray-700);
+        font-size: 0.95rem;
+      }
+
+      .info-card strong {
+        color: var(--primary);
+        font-weight: 600;
+      }
+
+      /* CONTROLS PANEL */
+      .controls-panel {
+        background: white;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .stats {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .pagination-controls {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .rows-selector {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .rows-selector span {
+        font-size: 0.875rem;
+        color: var(--gray-700);
+        font-weight: 500;
+      }
+
+      .rows-selector select {
+        padding: 8px 12px;
+        border: 1px solid var(--gray-300);
+        border-radius: var(--radius-sm);
+        background: white;
+        font-size: 0.875rem;
+        cursor: pointer;
+        min-width: 120px;
+        transition: border-color 0.2s;
+      }
+
+      .rows-selector select:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+
+      .pagination-buttons {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .page-btn {
+        padding: 8px 12px;
+        border: 1px solid var(--gray-300);
+        background: white;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        font-size: 0.875rem;
+        min-width: 40px;
+        transition: all 0.2s;
+      }
+
+      .page-btn:hover:not(:disabled) {
+        background: var(--gray-200);
+        border-color: var(--gray-400);
+      }
+
+      .page-btn.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+      }
+
+      .page-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* TABLE CARD */
+      .table-card-result {
+        background: white;
+        border-radius: var(--radius-md);
+        padding: 20px;
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+      }
+
+      .button-group {
+        margin-bottom: 20px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .export-btn {
+        background: #28a745;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: var(--radius-sm);
+        font-weight: 600;
+        font-size: 0.875rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+      }
+
+      .export-btn:hover {
+        background: #218838;
+        transform: translateY(-1px);
+      }
+
+      .loading {
+        padding: 10px 16px;
+        color: var(--gray-600);
+        font-style: italic;
+        font-size: 0.875rem;
+        display: none;
+      }
+
+      /* TABLE WRAPPER */
+      .table-wrapper {
+        max-height: 65vh;
+        overflow: auto;
+        border: 1px solid var(--gray-300);
+        border-radius: var(--radius-sm);
+      }
+
+      /* SCROLLBAR */
+      .table-wrapper::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      .table-wrapper::-webkit-scrollbar-track {
+        background: var(--gray-200);
+        border-radius: 4px;
+      }
+
+      .table-wrapper::-webkit-scrollbar-thumb {
+        background: var(--gray-400);
+        border-radius: 4px;
+        transition: background 0.2s;
+      }
+
+      .table-wrapper::-webkit-scrollbar-thumb:hover {
+        background: var(--primary);
+        cursor: pointer;
+      }
+
+      /* RESULTS TABLE */
+      .results-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8125rem;
+      }
+
+      .results-table th {
+        background: var(--primary);
+        color: white;
+        padding: 12px 16px;
+        position: sticky;
+        top: 0;
+        font-weight: 600;
+        font-size: 0.75rem;
+        cursor: pointer;
+        border: none;
+        white-space: nowrap;
+        transition: background 0.2s;
+        z-index: 10;
+      }
+
+      .results-table th:hover {
+        background: var(--primary-light);
+      }
+
+      .results-table td {
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--gray-300);
+        white-space: nowrap;
+      }
+
+      .results-table tbody tr:nth-child(even) {
+        background: var(--gray-100);
+      }
+
+      .results-table tbody tr:hover {
+        background: var(--gray-200);
+      }
+
+      .interval-cell {
+        font-weight: 600;
+        color: var(--primary);
+        background: var(--primary-soft);
+        border-right: 2px solid var(--primary);
+        text-align: left;
+      }
+
+      .no-data {
+        padding: 40px;
+        text-align: center;
+        color: var(--gray-500);
+        font-style: italic;
+        font-size: 1rem;
+      }
+
+      /* SORT INDICATORS */
+      .sorted-asc::after {
+        content: " ▲";
+        font-size: 0.7rem;
+        margin-left: 4px;
+        opacity: 0.8;
+      }
+
+      .sorted-desc::after {
+        content: " ▼";
+        font-size: 0.7rem;
+        margin-left: 4px;
+        opacity: 0.8;
+      }
+
+      body,
+button,
+.panel,
+.panel h2,
+.panel input,
+.panel label,
+.panel span,
+.panel .tables-count,
+.panel .no-results {
+  text-transform: uppercase;
+}
+
+      /* RESPONSIVE */
+      @media (max-width: 1024px) {
+        .table-wrapper {
+          max-height: 60vh;
+        }
+      }
+
+      @media (max-width: 768px) {
+        body {
+          padding: 16px;
+        }
+
+        .header,
+        .controls-panel {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+        }
+
+        .header-center h1 {
+          font-size: 1.3rem;
+        }
+
+        .pagination-controls {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .rows-selector {
+          justify-content: space-between;
+          width: 100%;
+        }
+
+        .table-wrapper {
+          max-height: 55vh;
+        }
+
+        .results-table th,
+        .results-table td {
+          padding: 8px 12px;
+          font-size: 0.75rem;
+        }
+
+        .button-group {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .export-btn {
+          width: 100%;
+          justify-content: center;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .header h1 {
+          font-size: 1.25rem;
+        }
+
+        .table-wrapper {
+          max-height: 50vh;
+        }
+
+        .results-table th,
+        .results-table td {
+          padding: 6px 10px;
+          font-size: 0.7rem;
+        }
+
+        .rows-selector select {
+          min-width: 100px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <img
+          src="/static/images/logo-acema.webp"
+          alt="Logo principal"
+          class="logo-main"
+        />
+      </div>
+      <div class="header-center">
+         <h2 style="color: rgb(168, 168, 168);">Parque Solar la Iguana</h2>
+       
+
+        <h3> EQUIPO: {{ get_alias(tabla) }}</h3>
+      </div>
+      <div class="header-right">
+        <img
+          src="/static/images/logo-ventus.webp"
+          alt="Logo 2"
+          class="logo-small2"
+        />
+        <img
+          src="/static/images/logo-eco1.webp"
+          alt="Logo 1"
+          class="logo-small"
+        />
+      </div>
+    </div>
+
+    <!-- Información del rango de fechas -->
+
+    <!-- Controles de paginación -->
+    <div class="controls-panel">
+      <div class="stats" id="stats">
+        Mostrando <span id="current-range">0-0</span> de
+        <span id="total-rows">0</span> filas
+      </div>
+
+      <div class="pagination-controls">
+        <div class="rows-selector">
+          <span>Filas por página:</span>
+          <select id="rows-per-page" onchange="changeRowsPerPage()">
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="250">250</option>
+            <option value="500" selected>500</option>
+            <option value="1000">1000</option>
+          </select>
+        </div>
+
+        <div class="pagination-buttons" id="pagination-buttons">
+          <button
+            class="page-btn"
+            onclick="changePage(currentPage - 1)"
+            id="prev-btn"
+            disabled
+          >
+            ‹
+          </button>
+          <button class="page-btn active" onclick="changePage(1)">1</button>
+          <button
+            class="page-btn"
+            onclick="changePage(currentPage + 1)"
+            id="next-btn"
+            disabled
+          >
+            ›
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de resultados -->
+    <div class="table-card-result">
+      <div class="button-group">
+        <button class="export-btn" onclick="exportToCSV()">
+          📥 Exportar a CSV
+        </button>
+        <button
+          class="export-btn"
+          onclick="printTable()"
+          style="background: #17a2b8"
+        >
+          🖨️ Imprimir
+        </button>
+        <span id="loading" class="loading" style="display: none"
+          >Cargando...</span
+        >
+      </div>
+
+      {% if datos %}
+      <div class="table-wrapper">
+        <table class="results-table" id="dataTable">
+          <thead>
+            <tr>
+              <th onclick="sortTable(0)">Fecha / Hora</th>
+              {% for col in columnas %}
+              <th onclick="sortTable({{ loop.index }})">{{ col }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            {% for row in datos %}
+            <tr>
+              <td class="interval-cell">{{ row['intervalo'] }}</td>
+              {% for col in columnas %}
+              <td>{{ row[col] }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="no-data">
+        No hay datos para mostrar en el rango seleccionado
+      </div>
+      {% endif %}
+    </div>
+
+    <script>
+      // Variables globales
+      let currentPage = 1;
+      let rowsPerPage = 500;
+      let currentSortColumn = null;
+      let sortDirection = "asc";
+      let allRows = [];
+      let filteredRows = [];
+      let columnNames = [];
+
+      // Inicializar cuando el DOM esté listo
+      document.addEventListener("DOMContentLoaded", function () {
+        // Obtener todas las filas de la tabla
+        const table = document.getElementById("dataTable");
+        if (table) {
+          const tbody = table.querySelector("tbody");
+          if (tbody) {
+            allRows = Array.from(tbody.querySelectorAll("tr")).map((tr) => {
+              return Array.from(tr.querySelectorAll("td")).map(
+                (td) => td.textContent
+              );
+            });
+            filteredRows = [...allRows];
+
+            // Obtener nombres de columnas
+            const headerCells = table.querySelectorAll("thead th");
+            columnNames = Array.from(headerCells).map((th) =>
+              th.textContent.trim()
+            );
+
+            updateStats();
+            setupPagination();
+            renderTable();
+          }
+        }
+
+        // Configurar filas por página desde el select
+        const rowsSelect = document.getElementById("rows-per-page");
+        if (rowsSelect) {
+          rowsPerPage = parseInt(rowsSelect.value);
+        }
+      });
+
+      // Actualizar estadísticas
+      function updateStats() {
+        const totalRows = document.getElementById("total-rows");
+        const currentRange = document.getElementById("current-range");
+
+        if (totalRows && currentRange) {
+          totalRows.textContent = filteredRows.length;
+
+          const start = (currentPage - 1) * rowsPerPage + 1;
+          let end = currentPage * rowsPerPage;
+          if (end > filteredRows.length) end = filteredRows.length;
+
+          if (filteredRows.length === 0) {
+            currentRange.textContent = "0-0";
+          } else {
+            currentRange.textContent = `${start}-${end}`;
+          }
+        }
+      }
+
+      // Cambiar número de filas por página
+      function changeRowsPerPage() {
+        const select = document.getElementById("rows-per-page");
+        rowsPerPage = parseInt(select.value);
+        currentPage = 1;
+        setupPagination();
+        renderTable();
+      }
+
+      // Cambiar página
+      function changePage(pageNum) {
+        if (
+          pageNum < 1 ||
+          pageNum > Math.ceil(filteredRows.length / rowsPerPage)
+        ) {
+          return;
+        }
+        currentPage = pageNum;
+        renderTable();
+        setupPagination();
+      }
+
+      // Configurar botones de paginación
+      function setupPagination() {
+        const totalPages = Math.ceil(filteredRows.length / rowsPerPage);
+        const paginationDiv = document.getElementById("pagination-buttons");
+        const prevBtn = document.getElementById("prev-btn");
+        const nextBtn = document.getElementById("next-btn");
+
+        if (!paginationDiv || !prevBtn || !nextBtn) return;
+
+        // Limpiar botones excepto primero y último
+        const buttons = paginationDiv.querySelectorAll(".page-btn");
+        buttons.forEach((btn) => {
+          if (
+            !btn.id.includes("prev") &&
+            !btn.id.includes("next") &&
+            btn.textContent !== "1"
+          ) {
+            btn.remove();
+          }
+        });
+
+        // Deshabilitar/habilitar botones anterior/siguiente
+        prevBtn.disabled = currentPage === 1;
+        nextBtn.disabled = currentPage === totalPages || totalPages === 0;
+
+        // Si solo hay una página, mostrar solo botones de navegación
+        if (totalPages <= 1) {
+          return;
+        }
+
+        // Agregar botones de página
+        const startPage = Math.max(2, currentPage - 1);
+        const endPage = Math.min(totalPages - 1, currentPage + 1);
+
+        for (let i = startPage; i <= endPage; i++) {
+          if (i > 1 && i < totalPages) {
+            const pageBtn = document.createElement("button");
+            pageBtn.className = `page-btn ${i === currentPage ? "active" : ""}`;
+            pageBtn.textContent = i;
+            pageBtn.onclick = () => changePage(i);
+
+            // Insertar antes del botón "siguiente"
+            nextBtn.parentNode.insertBefore(pageBtn, nextBtn);
+          }
+        }
+
+        // Agregar elipsis si es necesario
+        if (currentPage - 2 > 1) {
+          const ellipsis = document.createElement("span");
+          ellipsis.textContent = "...";
+          ellipsis.style.padding = "0 8px";
+          ellipsis.style.color = "var(--gray-600)";
+          nextBtn.parentNode.insertBefore(ellipsis, nextBtn);
+        }
+
+        updateStats();
+      }
+
+      // Renderizar tabla con paginación
+      function renderTable() {
+        const tbody = document.getElementById("table-body");
+        if (!tbody) return;
+
+        const start = (currentPage - 1) * rowsPerPage;
+        const end = start + rowsPerPage;
+        const pageRows = filteredRows.slice(start, end);
+
+        tbody.innerHTML = "";
+
+        pageRows.forEach((rowData) => {
+          const tr = document.createElement("tr");
+
+          rowData.forEach((cell, index) => {
+            const td = document.createElement("td");
+            td.textContent = cell;
+
+            if (index === 0) {
+              td.className = "interval-cell";
+            }
+
+            tr.appendChild(td);
+          });
+
+          tbody.appendChild(tr);
+        });
+
+        updateStats();
+      }
+
+      // Ordenar tabla
+      function sortTable(columnIndex) {
+        const headers = document.querySelectorAll(".results-table th");
+
+        // Limpiar indicadores de ordenamiento anteriores
+        headers.forEach((header) => {
+          header.classList.remove("sorted-asc", "sorted-desc");
+        });
+
+        // Establecer nueva dirección
+        if (currentSortColumn === columnIndex) {
+          sortDirection = sortDirection === "asc" ? "desc" : "asc";
+        } else {
+          sortDirection = "asc";
+          currentSortColumn = columnIndex;
+        }
+
+        // Añadir indicador visual
+        headers[columnIndex].classList.add(`sorted-${sortDirection}`);
+
+        // Ordenar datos
+        filteredRows.sort((a, b) => {
+          const valA = a[columnIndex];
+          const valB = b[columnIndex];
+
+          // Intentar convertir a número
+          const numA = parseFloat(valA.replace(/[^\d.-]/g, ""));
+          const numB = parseFloat(valB.replace(/[^\d.-]/g, ""));
+
+          if (!isNaN(numA) && !isNaN(numB)) {
+            return sortDirection === "asc" ? numA - numB : numB - numA;
+          }
+
+          // Ordenamiento alfabético
+          return sortDirection === "asc"
+            ? valA.localeCompare(valB)
+            : valB.localeCompare(valA);
+        });
+
+        currentPage = 1;
+        renderTable();
+        setupPagination();
+      }
+
+      // Exportar a CSV
+      function exportToCSV() {
+        const loading = document.getElementById("loading");
+        if (loading) loading.style.display = "inline";
+
+        // Preparar datos CSV
+        const headers = columnNames;
+        const csvRows = [headers.join(",")];
+
+        filteredRows.forEach((row) => {
+          const escapedRow = row.map((cell) => {
+            const text = String(cell);
+            return text.includes(",") ? `"${text}"` : text;
+          });
+          csvRows.push(escapedRow.join(","));
+        });
+
+        const csvContent = csvRows.join("\n");
+        const blob = new Blob([csvContent], {
+          type: "text/csv;charset=utf-8;",
+        });
+        const link = document.createElement("a");
+
+        if (navigator.msSaveBlob) {
+          navigator.msSaveBlob(
+            blob,
+            `Equipo_{{tabla}}_${new Date().toISOString().split("T")[0]}.csv`
+          );
+        } else {
+          link.href = URL.createObjectURL(blob);
+          link.setAttribute(
+            "download",
+            `Equipo_{{tabla}}_${new Date().toISOString().split("T")[0]}.csv`
+          );
+          link.style.visibility = "hidden";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
+
+        if (loading) loading.style.display = "none";
+      }
+
+      // Imprimir tabla
+      function printTable() {
+        const printWindow = window.open("", "_blank");
+        printWindow.document.write(`
+        <html>
+          <head>
+            <title>Equipo: {{ tabla }}</title>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 20px; }
+              h2 { color: #215ba0; margin-bottom: 10px; }
+              .print-info { margin-bottom: 20px; color: #666; }
+              table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+              th { background: #215ba0; color: white; padding: 10px; text-align: left; }
+              td { padding: 8px 10px; border-bottom: 1px solid #ddd; }
+              tr:nth-child(even) { background: #f8f9fa; }
+              .interval { font-weight: bold; color: #215ba0; }
+            </style>
+          </head>
+          <body>
+            <h2>Equipo: {{ tabla }}</h2>
+            <div class="print-info">
+              Rango: {{ fecha_inicio }} → {{ fecha_fin }}<br>
+              Generado el: ${new Date().toLocaleDateString()}
+            </div>
+            ${document.getElementById("dataTable").outerHTML}
+          </body>
+        </html>
+      `);
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => printWindow.print(), 500);
+      }
+
+      // Función de búsqueda (si se agrega un campo de búsqueda)
+      function setupSearch() {
+        // Puedes agregar un campo de búsqueda si lo necesitas
+        const searchHTML = `
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span>Buscar:</span>
+          <input type="text" id="search-input" placeholder="Buscar en la tabla..." 
+                 style="padding: 8px 12px; border: 1px solid var(--gray-300); 
+                        border-radius: var(--radius-sm); width: 200px;">
+        </div>
+      `;
+
+        // Agregar al panel de controles si se necesita
+        // const controlsPanel = document.querySelector('.controls-panel');
+        // controlsPanel.insertAdjacentHTML('afterbegin', searchHTML);
+      }
+    </script>
+  </body>
+</html>
