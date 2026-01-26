@@ -233,6 +233,28 @@ def columnas(tabla):
     return jsonify(columnas_renombradas)
 
 # =========================================================
+# EXPORTAR EXCEL (RUTA ESPECÍFICA)
+# =========================================================
+@app.route("/export_excel", methods=["POST"])
+def export_excel():
+    try:
+        data = request.json
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+
+        # Verificar que tenemos datos para exportar
+        if 'datos_por_tabla' not in data or 'columnas_seleccionadas' not in data:
+            return jsonify({"error": "Missing required data"}), 400
+
+        datos_por_tabla = data['datos_por_tabla']
+        columnas_seleccionadas = data['columnas_seleccionadas']
+
+        # Usar la función existente generar_excel
+        return generar_excel(datos_por_tabla, columnas_seleccionadas)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+# =========================================================
 # EXPORTAR EXCEL
 # =========================================================
 def generar_excel(datos_por_tabla, columnas_seleccionadas):
